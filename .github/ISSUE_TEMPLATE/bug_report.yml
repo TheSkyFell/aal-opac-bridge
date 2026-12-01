@@ -1,5 +1,5 @@
 name: Bug report
-description: Something in Automated Logistics: OPAC Parties doesn't work, or crashes the game
+description: "Something in Automated Logistics: OPAC Parties doesn't work, or crashes the game"
 labels: [bug]
 body:
   - type: input

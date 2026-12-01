@@ -1,5 +1,5 @@
 name: Suggestion
-description: An idea or change for Automated Logistics: OPAC Parties
+description: "An idea or change for Automated Logistics: OPAC Parties"
 labels: [enhancement]
 body:
   - type: textarea
