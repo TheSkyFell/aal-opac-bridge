@@ -1,27 +1,51 @@
 package com.mintmachine.aalopac;
 
-import java.util.*;
-
-import org.junit.jupiter.api.Test;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
 
 /** The FTB Teams → OPAC team rules, on made-up parties. */
 class PartyLogicTest {
-    int fails = 0, passes = 0;
-    void check(String name, Object got, Object want) {
-        if (Objects.equals(got, want)) passes++; else { fails++; System.out.println("FAIL " + name + ": got " + got + ", want " + want); }
+    private int fails = 0;
+    private int passes = 0;
+
+    private void check(String name, Object got, Object want) {
+        if (Objects.equals(got, want)) {
+            passes++;
+        } else {
+            fails++;
+            System.out.println("FAIL " + name + ": got " + got + ", want " + want);
+        }
     }
+
     @Test
     void rules() {
-        UUID alice = UUID.randomUUID(), bob = UUID.randomUUID(), carol = UUID.randomUUID(), dave = UUID.randomUUID(), loner = UUID.randomUUID();
-        UUID red = UUID.randomUUID(), blue = UUID.randomUUID(), green = UUID.randomUUID();
+        UUID alice = UUID.randomUUID();
+        UUID bob = UUID.randomUUID();
+        UUID carol = UUID.randomUUID();
+        UUID dave = UUID.randomUUID();
+        UUID loner = UUID.randomUUID();
+        UUID red = UUID.randomUUID();
+        UUID blue = UUID.randomUUID();
+        UUID green = UUID.randomUUID();
         // alice+bob in red; carol in blue; dave in green. red allies blue (one way); green allies red.
         Map<UUID, UUID> member = Map.of(alice, red, bob, red, carol, blue, dave, green);
         Map<UUID, Set<UUID>> allies = Map.of(red, Set.of(blue), green, Set.of(red), blue, Set.of());
         PartyLogic.Parties p = new PartyLogic.Parties() {
-            public Optional<UUID> partyOf(UUID pl) { return Optional.ofNullable(member.get(pl)); }
-            public boolean listsAsAlly(UUID party, UUID other) { return allies.getOrDefault(party, Set.of()).contains(other); }
+            @Override
+            public Optional<UUID> partyOf(UUID player) {
+                return Optional.ofNullable(member.get(player));
+            }
+
+            @Override
+            public boolean listsAsAlly(UUID party, UUID other) {
+                return allies.getOrDefault(party, Set.of()).contains(other);
+            }
         };
         check("same party", PartyLogic.areSameTeam(p, alice, bob), true);
         check("different party", PartyLogic.areSameTeam(p, alice, carol), false);
@@ -48,23 +72,60 @@ class PartyLogicTest {
 
         // client view of bob's own party (red: alice, bob; lists blue)
         class Own implements PartyLogic.OwnParty {
-            boolean loading; UUID id; Set<UUID> members; Set<UUID> ally;
-            Own(boolean l, UUID i, Set<UUID> m, Set<UUID> al) { loading = l; id = i; members = m; ally = al; }
-            public boolean loading() { return loading; }
-            public Optional<UUID> id() { return Optional.ofNullable(id); }
-            public boolean hasMember(UUID x) { return members.contains(x); }
-            public boolean listsAsAlly(UUID x) { return ally.contains(x); }
+            private final boolean loading;
+            private final UUID id;
+            private final Set<UUID> members;
+            private final Set<UUID> ally;
+
+            Own(boolean loading, UUID id, Set<UUID> members, Set<UUID> ally) {
+                this.loading = loading;
+                this.id = id;
+                this.members = members;
+                this.ally = ally;
+            }
+
+            @Override
+            public boolean loading() {
+                return loading;
+            }
+
+            @Override
+            public Optional<UUID> id() {
+                return Optional.ofNullable(id);
+            }
+
+            @Override
+            public boolean hasMember(UUID x) {
+                return members.contains(x);
+            }
+
+            @Override
+            public boolean listsAsAlly(UUID x) {
+                return ally.contains(x);
+            }
         }
         Own bobView = new Own(false, red, Set.of(alice, bob), Set.of(blue));
-        check("client: loading -> unknown", PartyLogic.canControlFromClient(new Own(true, red, Set.of(), Set.of()), alice, Optional.empty(), true, true), Optional.empty());
-        check("client: no party -> no", PartyLogic.canControlFromClient(new Own(false, null, Set.of(), Set.of()), alice, Optional.empty(), true, true), Optional.of(false));
-        check("client: teammate", PartyLogic.canControlFromClient(bobView, alice, Optional.empty(), true, false), Optional.of(true));
-        check("client: teammate but team not allowed", PartyLogic.canControlFromClient(bobView, alice, Optional.empty(), false, true), Optional.of(false));
-        check("client: teammate via terminal hint", PartyLogic.canControlFromClient(bobView, UUID.randomUUID(), Optional.of(red), true, false), Optional.of(true));
-        check("client: ally via hint", PartyLogic.canControlFromClient(bobView, carol, Optional.of(blue), false, true), Optional.of(true));
-        check("client: non-ally via hint", PartyLogic.canControlFromClient(bobView, dave, Optional.of(green), false, true), Optional.of(false));
-        check("client: allies not allowed", PartyLogic.canControlFromClient(bobView, carol, Optional.of(blue), true, false), Optional.of(false));
-        check("client: owner party unknown -> unknown", PartyLogic.canControlFromClient(bobView, carol, Optional.empty(), true, true), Optional.empty());
+        Own stillLoading = new Own(true, red, Set.of(), Set.of());
+        Own noParty = new Own(false, null, Set.of(), Set.of());
+        check("client: loading -> unknown",
+                PartyLogic.canControlFromClient(stillLoading, alice, Optional.empty(), true, true), Optional.empty());
+        check("client: no party -> no",
+                PartyLogic.canControlFromClient(noParty, alice, Optional.empty(), true, true), Optional.of(false));
+        check("client: teammate",
+                PartyLogic.canControlFromClient(bobView, alice, Optional.empty(), true, false), Optional.of(true));
+        check("client: teammate but team not allowed",
+                PartyLogic.canControlFromClient(bobView, alice, Optional.empty(), false, true), Optional.of(false));
+        check("client: teammate via terminal hint",
+                PartyLogic.canControlFromClient(bobView, UUID.randomUUID(), Optional.of(red), true, false),
+                Optional.of(true));
+        check("client: ally via hint",
+                PartyLogic.canControlFromClient(bobView, carol, Optional.of(blue), false, true), Optional.of(true));
+        check("client: non-ally via hint",
+                PartyLogic.canControlFromClient(bobView, dave, Optional.of(green), false, true), Optional.of(false));
+        check("client: allies not allowed",
+                PartyLogic.canControlFromClient(bobView, carol, Optional.of(blue), true, false), Optional.of(false));
+        check("client: owner party unknown -> unknown",
+                PartyLogic.canControlFromClient(bobView, carol, Optional.empty(), true, true), Optional.empty());
         System.out.println(passes + " passed, " + fails + " failed");
         assertEquals(0, fails, "failed checks (listed above)");
     }

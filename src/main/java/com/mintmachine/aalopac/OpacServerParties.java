@@ -19,7 +19,9 @@ public final class OpacServerParties implements PartyLogic.Parties {
     /** The current server's parties, or empty when no server is running in this JVM (a multiplayer client). */
     public static Optional<OpacServerParties> current() {
         MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
-        if (server == null) return Optional.empty();
+        if (server == null) {
+            return Optional.empty();
+        }
         try {
             OpenPACServerAPI api = OpenPACServerAPI.get(server);
             return api == null ? Optional.empty() : Optional.of(new OpacServerParties(api));
