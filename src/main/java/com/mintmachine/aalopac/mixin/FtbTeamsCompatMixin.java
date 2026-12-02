@@ -16,7 +16,6 @@ import java.util.UUID;
  */
 @Mixin(targets = "net.sprocketgames.create_aeronautics_automated_logistics.compat.FtbTeamsCompat", remap = false)
 public abstract class FtbTeamsCompatMixin {
-
     @Inject(method = "areSameTeam(Ljava/util/UUID;Ljava/util/UUID;)Z", at = @At("HEAD"), cancellable = true,
             remap = false)
     private static void aalopac$areSameTeam(UUID first, UUID second, CallbackInfoReturnable<Boolean> cir) {
@@ -52,7 +51,7 @@ public abstract class FtbTeamsCompatMixin {
     @Inject(method = "canControlClientSide(Ljava/util/UUID;Ljava/util/UUID;ZZ)Ljava/util/Optional;", at = @At("HEAD"),
             cancellable = true, remap = false)
     private static void aalopac$canControl(UUID player, UUID owner, boolean allowTeam, boolean allowAllies,
-                                           CallbackInfoReturnable<Optional<Boolean>> cir) {
+            CallbackInfoReturnable<Optional<Boolean>> cir) {
         if (Bridge.active()) {
             cir.setReturnValue(Bridge.canControlClientSide(player, owner, Optional.empty(), allowTeam, allowAllies));
         }
@@ -61,8 +60,7 @@ public abstract class FtbTeamsCompatMixin {
     @Inject(method = "canControlClientSide(Ljava/util/UUID;Ljava/util/UUID;Ljava/util/Optional;ZZ)Ljava/util/Optional;",
             at = @At("HEAD"), cancellable = true, remap = false)
     private static void aalopac$canControlWithHint(UUID player, UUID owner, Optional<UUID> ownerTeamHint,
-            boolean allowTeam,
-                                                   boolean allowAllies, CallbackInfoReturnable<Optional<Boolean>> cir) {
+            boolean allowTeam, boolean allowAllies, CallbackInfoReturnable<Optional<Boolean>> cir) {
         if (Bridge.active()) {
             cir.setReturnValue(Bridge.canControlClientSide(player, owner, ownerTeamHint, allowTeam, allowAllies));
         }

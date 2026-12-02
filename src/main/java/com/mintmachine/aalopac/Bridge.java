@@ -11,14 +11,24 @@ import java.util.UUID;
 public final class Bridge {
     private Bridge() {}
 
-    /** The bridge only answers when FTB Teams is absent; with FTB Teams installed, Automated Logistics uses it. */
+    /**
+     * The bridge only answers when FTB Teams is absent; with FTB Teams installed, Automated Logistics uses it. Asked
+     * before every team check, so it is worked out once (the mod list doesn't change after loading).
+     */
     public static boolean active() {
-        return !ModList.get().isLoaded("ftbteams") && ModList.get().isLoaded("openpartiesandclaims");
+        return Active.VALUE;
+    }
+
+    /** Holder for {@link #active()}, filled the first time it is asked. */
+    private static final class Active {
+        static final boolean VALUE = !ModList.get().isLoaded("ftbteams")
+                && ModList.get().isLoaded("openpartiesandclaims");
     }
 
     public static boolean areSameTeam(UUID first, UUID second) {
-        return OpacServerParties.current().map(p -> PartyLogic.areSameTeam(p, first,
-                second)).orElse(first.equals(second));
+        return OpacServerParties.current()
+                .map(p -> PartyLogic.areSameTeam(p, first, second))
+                .orElse(first.equals(second));
     }
 
     public static boolean areAllied(UUID assetOwner, UUID player) {
@@ -39,19 +49,18 @@ public final class Bridge {
      * decide and a server runs in this JVM (singleplayer or LAN host), the exact server answer is used.
      */
     public static Optional<Boolean> canControlClientSide(UUID player, UUID owner, Optional<UUID> ownerTeamHint,
-                                                         boolean allowTeam, boolean allowAllies) {
+            boolean allowTeam, boolean allowAllies) {
         Optional<Boolean> fromClient = Optional.empty();
         if (FMLEnvironment.dist == Dist.CLIENT) {
-            fromClient = OpacClientParty.get()
-                    .flatMap(mine -> PartyLogic.canControlFromClient(mine, owner, ownerTeamHint, allowTeam,
-                    allowAllies));
+            fromClient = OpacClientParty.get().flatMap(
+                    mine -> PartyLogic.canControlFromClient(mine, owner, ownerTeamHint, allowTeam, allowAllies));
         }
         if (fromClient.isPresent()) {
             return fromClient;
         }
         try {
-            return OpacServerParties.current().flatMap(p -> PartyLogic.canControl(p, player, owner, allowTeam,
-                    allowAllies));
+            return OpacServerParties.current()
+                    .flatMap(p -> PartyLogic.canControl(p, player, owner, allowTeam, allowAllies));
         } catch (RuntimeException raceWithServerThread) {
             return Optional.empty();
         }

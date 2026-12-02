@@ -82,7 +82,7 @@ public final class PartyLogic {
      * For allies the client only knows which parties its own party lists, so it assumes the alliance is mutual.
      */
     public static Optional<Boolean> canControlFromClient(OwnParty mine, UUID owner, Optional<UUID> ownerPartyHint,
-                                                         boolean allowTeam, boolean allowAllies) {
+            boolean allowTeam, boolean allowAllies) {
         if (mine.loading()) {
             return Optional.empty();
         }
