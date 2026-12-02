@@ -17,7 +17,9 @@ final class OpacClientParty implements PartyLogic.OwnParty {
 
     static Optional<PartyLogic.OwnParty> get() {
         OpenPACClientAPI api = OpenPACClientAPI.get();
-        if (api == null || api.getClientPartyStorage() == null) return Optional.empty();
+        if (api == null || api.getClientPartyStorage() == null) {
+            return Optional.empty();
+        }
         return Optional.of(new OpacClientParty(api.getClientPartyStorage()));
     }
 

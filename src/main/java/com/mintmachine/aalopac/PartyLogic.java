@@ -26,7 +26,9 @@ public final class PartyLogic {
     }
 
     public static boolean areSameTeam(Parties parties, UUID first, UUID second) {
-        if (first.equals(second)) return true;
+        if (first.equals(second)) {
+            return true;
+        }
         Optional<UUID> a = parties.partyOf(first);
         return a.isPresent() && a.equals(parties.partyOf(second));
     }
@@ -34,8 +36,12 @@ public final class PartyLogic {
     public static boolean areAllied(Parties parties, UUID assetOwner, UUID player) {
         Optional<UUID> ownerParty = parties.partyOf(assetOwner);
         Optional<UUID> playerParty = parties.partyOf(player);
-        if (ownerParty.isEmpty() || playerParty.isEmpty()) return false;
-        if (ownerParty.get().equals(playerParty.get())) return false;   // members are teammates, not allies
+        if (ownerParty.isEmpty() || playerParty.isEmpty()) {
+            return false;
+        }
+        if (ownerParty.get().equals(playerParty.get())) {
+            return false;   // members are teammates, not allies
+        }
         return parties.listsAsAlly(ownerParty.get(), playerParty.get());
     }
 
@@ -48,9 +54,14 @@ public final class PartyLogic {
     }
 
     /** Exact answer, for when the server's party data is reachable (dedicated server, or singleplayer). */
-    public static Optional<Boolean> canControl(Parties parties, UUID player, UUID owner, boolean allowTeam, boolean allowAllies) {
-        if (allowTeam && areSameTeam(parties, player, owner)) return Optional.of(true);
-        if (!allowAllies) return Optional.of(false);
+    public static Optional<Boolean> canControl(Parties parties, UUID player, UUID owner, boolean allowTeam,
+            boolean allowAllies) {
+        if (allowTeam && areSameTeam(parties, player, owner)) {
+            return Optional.of(true);
+        }
+        if (!allowAllies) {
+            return Optional.of(false);
+        }
         return Optional.of(areAllied(parties, owner, player));
     }
 
@@ -72,13 +83,23 @@ public final class PartyLogic {
      */
     public static Optional<Boolean> canControlFromClient(OwnParty mine, UUID owner, Optional<UUID> ownerPartyHint,
                                                          boolean allowTeam, boolean allowAllies) {
-        if (mine.loading()) return Optional.empty();
+        if (mine.loading()) {
+            return Optional.empty();
+        }
         Optional<UUID> myParty = mine.id();
-        if (myParty.isEmpty()) return Optional.of(false);
+        if (myParty.isEmpty()) {
+            return Optional.of(false);
+        }
         boolean teammate = mine.hasMember(owner) || ownerPartyHint.map(myParty.get()::equals).orElse(false);
-        if (teammate) return Optional.of(allowTeam);
-        if (!allowAllies) return Optional.of(false);
-        if (ownerPartyHint.isPresent()) return Optional.of(mine.listsAsAlly(ownerPartyHint.get()));
+        if (teammate) {
+            return Optional.of(allowTeam);
+        }
+        if (!allowAllies) {
+            return Optional.of(false);
+        }
+        if (ownerPartyHint.isPresent()) {
+            return Optional.of(mine.listsAsAlly(ownerPartyHint.get()));
+        }
         return Optional.empty();
     }
 }

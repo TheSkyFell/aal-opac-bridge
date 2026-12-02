@@ -17,7 +17,8 @@ public final class Bridge {
     }
 
     public static boolean areSameTeam(UUID first, UUID second) {
-        return OpacServerParties.current().map(p -> PartyLogic.areSameTeam(p, first, second)).orElse(first.equals(second));
+        return OpacServerParties.current().map(p -> PartyLogic.areSameTeam(p, first,
+                second)).orElse(first.equals(second));
     }
 
     public static boolean areAllied(UUID assetOwner, UUID player) {
@@ -42,11 +43,15 @@ public final class Bridge {
         Optional<Boolean> fromClient = Optional.empty();
         if (FMLEnvironment.dist == Dist.CLIENT) {
             fromClient = OpacClientParty.get()
-                    .flatMap(mine -> PartyLogic.canControlFromClient(mine, owner, ownerTeamHint, allowTeam, allowAllies));
+                    .flatMap(mine -> PartyLogic.canControlFromClient(mine, owner, ownerTeamHint, allowTeam,
+                    allowAllies));
         }
-        if (fromClient.isPresent()) return fromClient;
+        if (fromClient.isPresent()) {
+            return fromClient;
+        }
         try {
-            return OpacServerParties.current().flatMap(p -> PartyLogic.canControl(p, player, owner, allowTeam, allowAllies));
+            return OpacServerParties.current().flatMap(p -> PartyLogic.canControl(p, player, owner, allowTeam,
+                    allowAllies));
         } catch (RuntimeException raceWithServerThread) {
             return Optional.empty();
         }
